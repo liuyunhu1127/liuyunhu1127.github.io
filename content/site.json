@@ -13,6 +13,35 @@
   ],
   "profileIsExample": false,
   "projects": {
+    "fde-handbook": {
+      "title": "前线部署工程师（FDE）· v1.0.24",
+      "label": "PDF / 技术资料",
+      "intro": "范冰（XDash）撰写的 FDE 主题资料，副标题为《人工智能时代的客户价值交付秘籍》。本站收录开源版 v1.0.24，支持在线查看和下载原文。",
+      "summary": "137 页 PDF · 原作者范冰（XDash）",
+      "category": "code",
+      "tags": "PDF / 阅读资料",
+      "isExample": false,
+      "cover": "/images/fde-cover.jpg",
+      "document": {
+        "src": "/documents/fde-v1.0.24.pdf",
+        "name": "前线部署工程师（FDE）v1.0.24.pdf",
+        "author": "范冰（XDash）",
+        "source": "https://fde4.ai",
+        "version": "v1.0.24",
+        "pages": 137
+      },
+      "sections": [
+        [
+          "关于这份资料",
+          "本资料围绕前线部署工程师（Forward Deployed Engineer，FDE）展开，原作者为范冰（XDash）。本站仅作资料收录与分享，PDF 原文内容保持不变。"
+        ],
+        [
+          "阅读方式",
+          "可使用上方内嵌预览阅读完整 PDF；如手机或浏览器无法显示预览，请点击独立打开，或下载后使用设备上的 PDF 阅读器查看。"
+        ]
+      ],
+      "note": "资料分享，非本站原创。著作权归原作者范冰所有，来源为 fde4.ai；供免费阅读与非商业性分享，原文版权声明见 PDF。"
+    },
     "mono": {
       "label": "01 / DESIGN CONCEPT",
       "title": "MONO · 少即是多",

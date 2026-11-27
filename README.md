@@ -5,7 +5,7 @@
 - 网站：https://liuyunhu1127.github.io
 - 源码：https://github.com/liuyunhu1127/liuyunhu1127.github.io
 
-暖白、墨黑与朱红的杂志式个人网站。使用纯 HTML、CSS、JavaScript 和 Node.js 静态生成器，无第三方运行依赖，无需安装 npm 包。
+基于 Google Stitch 方案重新设计的个人网站：深黑与电光青绿、流体金属视觉、悬浮卡片和轻量动效，支持浅色主题与减少动态效果设置。使用 HTML、CSS、JavaScript 和 Node.js 静态生成器，PDF.js 随构建打包到本地，无需服务器后端。设计与 Pinterest 图片来源见 [ASSET-SOURCES.md](ASSET-SOURCES.md)。
 
 ## 日常更新与自动发布
 
@@ -14,6 +14,8 @@
 ```sh
 git clone https://github.com/liuyunhu1127/liuyunhu1127.github.io.git
 cd liuyunhu1127.github.io
+# 首次安装或 package-lock.json 更新时执行
+npm ci --ignore-scripts --omit=optional
 # 修改内容或代码
 npm run build
 npm test
@@ -28,9 +30,10 @@ git push origin main
 
 ## 本地运行
 
-使用 Node.js 24。执行 `npm run dev`，打开 http://127.0.0.1:4317 。编辑后重新运行 `npm run build` 并刷新页面即可；无热更新功能。
+使用 Node.js 24。首次运行先执行 `npm ci --ignore-scripts --omit=optional` 安装锁定的 PDF.js 构建依赖，再执行 `npm run dev`，打开 http://127.0.0.1:4317 。编辑后重新运行 `npm run build` 并刷新页面即可；无热更新功能。
 
 ```sh
+npm ci --ignore-scripts --omit=optional
 npm run build
 npm test
 npm start
@@ -51,7 +54,7 @@ npm start
 | `projects` | 作品字典，键为英文 URL slug |
 | `articles` | 手记字典，键为英文 URL slug |
 
-作品字段：`title`、`intro`、`sections` 为主要内容；可选 `label`、`summary`、`tags`、`category`、`note`、`isExample`。分类可选 `design`、`code`、`life`，`visualPreset` 可选 `mono`、`field`、`slow`。首页显示内容文件顺序中的前三个作品。`visualPreset` 是独立的封面选择，不需要与作品的 URL slug 一致；现有作品已显式配置，改名后可保持原封面。
+作品字段：`title`、`intro`、`sections` 为主要内容；可选 `label`、`summary`、`tags`、`category`、`note`、`isExample`。分类可选 `design`、`code`、`life`，`visualPreset` 可选 `mono`、`field`、`slow`。首页显示内容文件顺序中的前四个作品。`visualPreset` 是独立的封面选择，不需要与作品的 URL slug 一致；现有作品已显式配置，改名后可保持原封面。
 
 手记字段：`title`、`intro`、`sections` 为主要内容；可选 `label`、`topic`、`note`、`isExample`。`sections` 为 `[["小标题","正文"],["小标题","正文"]]`；两个换行可分段。`sections: []` 也可以，页面仍显示标题和摘要。
 
@@ -92,7 +95,29 @@ GitHub Pages 使用静态托管，跳转由页面中的 `location.replace` 完�
 
 `label`、`note`、标题和正文是你自行填写的文字，系统不会根据标识删改它们。把现有示例替换成实际内容时，除了修改 `isExample`，也请改掉自行填写的“示例”“概念”等文案。省略 `label` 时会生成通用标题，省略 `note` 则不显示备注。
 
-当前作品和三篇手记为标注清楚的概念/示例内容，不代表真实项目经历或本人原创文章。姓名、昵称、职业和邮箱由本人提供。
+站内预置概念作品和三篇示例手记不代表真实项目经历或本人原创文章。收录文档以“资料分享”标注，并单独注明原作者和来源。姓名、昵称、职业和邮箱由本人提供。
+
+### PDF 作品与资料阅读
+
+`public/` 下的文件会原样发布。将 PDF 放到 `public/documents/`，封面图片放到 `public/images/`，在作品条目中增加：
+
+```json
+"cover": "/images/fde-cover.jpg",
+"document": {
+  "src": "/documents/fde-v1.0.24.pdf",
+  "name": "前线部署工程师（FDE）v1.0.24.pdf",
+  "author": "范冰（XDash）",
+  "source": "https://fde4.ai",
+  "version": "v1.0.24",
+  "pages": 137
+}
+```
+
+页面会提供 PDF 内嵌预览、独立打开和下载入口；手机或不支持内嵌 PDF 的浏览器可独立打开原文或使用设备上的 PDF 阅读器。`name` 为下载文件名，文件大小在构建时自动计算，`pages` 请填写实际页数。
+
+带 `document` 的条目会显示为“资料分享”，详情页使用文档的原作者署名，避免将收录资料误认为本站原创。只支持 `/documents/` 下的本地 PDF，封面支持 `/images/` 下的 JPG、PNG 或 WebP。文件必须存在，且 PDF 文件头需要有效，否则构建不会发布。
+
+删除作品条目不会自动删除 `public/` 中的附件；如果不再希望文件可访问，需要同时删除对应附件。更新文档版本时，替换附件并同步更新文件路径、版本和页数。
 
 ## 已实现功能
 
@@ -127,3 +152,10 @@ GitHub Pages 使用静态托管，跳转由页面中的 `location.replace` 完�
 - `.github/workflows/pages.yml`：自动构建和部署。
 
 原 Sites 网站保留为旧地址，不会随 GitHub 代码更新而自动同步。
+
+### 视觉与阅读器维护
+
+- 首页布局：`home.template.html`；完整页面由 `build.mjs` 根据内容生成。
+- 新版样式：`extended.css` 中的 `ZIXU / Electric current` 区域；通用交互：`site.js`。
+- 背景图片：`public/images/chrome-flow.jpg` 和 `public/images/aurora-flow.jpg`，均为本地文件。替换时同步更新 `ASSET-SOURCES.md` 中的来源。
+- PDF 阅读器：`pdf-reader.js`，支持翻页、页码跳转和缩放。PDF.js、字体与解码资源由构建复制到 `dist/vendor/pdfjs`，访客阅读时不请求第三方 CDN。PDF 正文以画布显示，也保留独立打开和下载入口，方便使用系统阅读器。

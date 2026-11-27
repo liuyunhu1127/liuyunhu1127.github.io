@@ -26,6 +26,8 @@ jobs:
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5
+      - name: Install locked reader dependency
+        run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
       - name: Build static website
         run: npm run build
         env:

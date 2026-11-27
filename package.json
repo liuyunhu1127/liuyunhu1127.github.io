@@ -11,6 +11,9 @@
     "test": "node --test"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "6.5.438"
   }
 }

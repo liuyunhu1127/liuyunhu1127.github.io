@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, copyFile, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, copyFile, writeFile, readFile, rm, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -13,12 +13,13 @@ test('content can be added, renamed, deleted, made real, or emptied without edit
   assert.equal(path.dirname(fixture),path.resolve(tmpdir()));
   assert.ok(path.basename(fixture).startsWith('zixu-content-'));
   try {
-    const files=['build.mjs','home.template.html','styles.css','extended.css','site.js','server.mjs','favicon.svg','social-card.svg','tests/site.test.mjs'];
+    const files=['build.mjs','home.template.html','styles.css','extended.css','site.js','pdf-reader.js','server.mjs','favicon.svg','social-card.svg','tests/site.test.mjs'];
     for(const file of files){await mkdir(path.dirname(path.join(fixture,file)),{recursive:true});await copyFile(path.join(root,file),path.join(fixture,file));}
+    try {await cp(path.join(root,'public'),path.join(fixture,'public'),{recursive:true});}catch(error){if(error.code!=='ENOENT')throw error;}
     await mkdir(path.join(fixture,'content'));
     const original=JSON.parse(await readFile(path.join(root,'content/site.json'),'utf8'));
     let data=structuredClone(original);
-    const childEnv={...process.env};
+    const childEnv={...process.env,NODE_PATH:path.join(root,'node_modules')+(process.env.NODE_PATH?path.delimiter+process.env.NODE_PATH:'')};
     delete childEnv.NODE_TEST_CONTEXT;
     const run=(args)=>{
       const result=spawnSync(process.execPath,args,{cwd:fixture,encoding:'utf8',timeout:20000,env:childEnv});

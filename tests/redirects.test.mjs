@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, copyFile, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, copyFile, writeFile, readFile, rm, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -12,17 +12,18 @@ test('old URLs survive repeated renames while unsafe or ambiguous aliases fail b
   assert.equal(path.dirname(fixture),path.resolve(tmpdir()));
   assert.ok(path.basename(fixture).startsWith('zixu-redirects-'));
   try {
-    for(const file of ['build.mjs','home.template.html','styles.css','extended.css','site.js','server.mjs','favicon.svg','social-card.svg','tests/site.test.mjs']) {
+    for(const file of ['build.mjs','home.template.html','styles.css','extended.css','site.js','pdf-reader.js','server.mjs','favicon.svg','social-card.svg','tests/site.test.mjs']) {
       await mkdir(path.dirname(path.join(fixture,file)),{recursive:true});
       await copyFile(path.join(root,file),path.join(fixture,file));
     }
     await mkdir(path.join(fixture,'content'));
+    try {await cp(path.join(root,'public'),path.join(fixture,'public'),{recursive:true});}catch(error){if(error.code!=='ENOENT')throw error;}
     const profile=JSON.parse(await readFile(path.join(root,'content/site.json'),'utf8'));
     const project={title:'链接保持可用的项目',intro:'项目介绍。',category:'code',isExample:false,sections:[['介绍','项目正文。']]};
     const article={title:'链接保持可用的文章',intro:'文章摘要。',isExample:false,sections:[['介绍','文章正文。']]};
     let data={...profile,projects:{'old-project':project},articles:{'old-article':article}};
     const save=()=>writeFile(path.join(fixture,'content/site.json'),JSON.stringify(data));
-    const childEnv={...process.env};
+    const childEnv={...process.env,NODE_PATH:path.join(root,'node_modules')+(process.env.NODE_PATH?path.delimiter+process.env.NODE_PATH:'')};
     delete childEnv.NODE_TEST_CONTEXT;
     const run=(args)=>spawnSync(process.execPath,args,{cwd:fixture,encoding:'utf8',timeout:20000,env:childEnv});
     const verify=async()=>{

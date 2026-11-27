@@ -4,10 +4,10 @@ const storage = { get(key,fallback) { try { return JSON.parse(localStorage.getIt
 let toastTimeout;
 function notify(message) { const toast=$('#toast'); if(!toast) return; toast.textContent=message; toast.classList.add('visible'); clearTimeout(toastTimeout); toastTimeout=setTimeout(()=>toast.classList.remove('visible'),4000); }
 const theme = $('.theme-button');
-function setTheme(dark) { document.body.classList.toggle('dark',dark); theme?.setAttribute('aria-label',dark?'切换浅色主题':'切换深色主题'); theme?.setAttribute('aria-pressed',String(dark)); $('meta[name="theme-color"]').content=dark?'#20241f':'#f5f4ef'; }
+function setTheme(dark) { document.body.classList.toggle('dark',dark); theme?.setAttribute('aria-label',dark?'切换浅色主题':'切换深色主题'); theme?.setAttribute('aria-pressed',String(dark)); $('meta[name="theme-color"]').content=dark?'#08080c':'#f2f4f7'; }
 let storedTheme=storage.get('zixu-theme',null);
 try { if(storedTheme===null && localStorage.getItem('zixu-theme')==='dark') storedTheme='dark'; } catch {}
-setTheme(storedTheme==='dark');
+setTheme(storedTheme!=='light');
 theme?.addEventListener('click',()=> { const dark=!document.body.classList.contains('dark'); setTheme(dark); storage.set('zixu-theme',dark?'dark':'light'); });
 const menu=$('.menu-toggle');
 function closeMenu() { $('#navigation')?.classList.remove('open'); menu?.setAttribute('aria-expanded','false'); menu?.setAttribute('aria-label','打开导航菜单'); }
@@ -50,7 +50,7 @@ $$('[data-copy]').forEach(button=>button.addEventListener('click',()=>copyText(b
 $('#share-link')?.addEventListener('click',async()=> { if(!await copyText(location.href)) { const fallback=$('#share-fallback'); fallback.hidden=false; const input=fallback.querySelector('input'); input.value=location.href; input.focus(); input.select(); } });
 $('#copy-feed')?.addEventListener('click',async()=> { const url=location.origin+'/feed.xml'; if(!await copyText(url)) notify('订阅地址：'+url); });
 $('#print-page')?.addEventListener('click',()=>window.print());
-$('#clear-local-data')?.addEventListener('click',()=> { try { localStorage.removeItem('zixu-theme'); localStorage.removeItem('zixu-saved'); saved=[]; setTheme(false); notify('已清除本站保存在本机的主题和收藏。'); } catch { notify('当前浏览器不允许访问本地存储。'); } });
+$('#clear-local-data')?.addEventListener('click',()=> { try { localStorage.removeItem('zixu-theme'); localStorage.removeItem('zixu-saved'); saved=[]; setTheme(true); notify('已清除本站保存在本机的主题和收藏。'); } catch { notify('当前浏览器不允许访问本地存储。'); } });
 $('#contact-form')?.addEventListener('submit',event=> { event.preventDefault(); const form=event.currentTarget; if(!form.reportValidity() || !form.dataset.email) return; const values=new FormData(form); const subject=`来自 ${String(values.get('name')).trim()} 的网站来信`; const body=`你好：\n\n${String(values.get('message')).trim()}\n\n——\n姓名：${String(values.get('name')).trim()}\n回复邮箱：${String(values.get('email')).trim()}`; location.href=`mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; $('#form-status').textContent='已请求打开邮件应用，邮件尚未发送。若未弹出，请使用左侧邮箱直接联系。'; });
 const progress=$('.reading-progress span');
 if(progress) { const update=()=> { const height=document.documentElement.scrollHeight-innerHeight; progress.style.width=`${height>0?Math.min(100,scrollY/height*100):100}%`; }; addEventListener('scroll',update,{passive:true}); addEventListener('resize',update); update(); }

@@ -82,7 +82,7 @@ test('contact card, RSS, sitemap and output are portable and self contained',asy
   const sitemap=await readFile(path.join(dist,'sitemap.xml'),'utf8');
   const locations=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match=>xmlDecode(match[1]));
   assert.deepEqual(locations.sort(),routes.map(route=>origin+route).sort());
-  const css=await readFile(path.join(dist,'styles.css'),'utf8');assert.doesNotMatch(css,/@import|fonts\.googleapis/);assert.match(css,/^:root\{--bg:#f5f4ef;/);
+  const css=await readFile(path.join(dist,'styles.css'),'utf8');assert.doesNotMatch(css,/@import|fonts\.googleapis/);assert.match(css,/--accent:#b8ff24/);
   const home=await readFile(path.join(dist,'index.html'),'utf8');assert.doesNotMatch(home,/<button class="project|data-article=|data-project=/);
   for(const slug of Object.keys(site.projects).slice(0,3)) assert.ok(home.includes(`href="/work/${slug}/"`));
 });
@@ -92,10 +92,28 @@ test('project status and archive notices follow isExample',async()=> {
   assert.equal(archive.includes('class="demo-note"'),exampleCount>0);
   for(const [slug,project] of Object.entries(site.projects)) {
     const detail=await readFile(path.join(dist,'work',slug,'index.html'),'utf8');
-    const expected=project.isExample===true?'概念作品':'项目作品';
+    const expected=project.document?'资料分享':project.isExample===true?'概念作品':'项目作品';
     assert.ok(detail.includes(`<div class="detail-meta"><span>${expected}</span>`),slug);
     const card=archive.match(new RegExp(`<a class="project[^\"]*"[^>]*href="/work/${slug}/"[\\s\\S]*?</a>`))?.[0];
     assert.ok(card?.includes(`data-example="${project.isExample===true}">${expected}</span>`),`status missing from card ${slug}`);
+  }
+});
+test('PDF resources include the unchanged file, cover, author and reading actions',async()=> {
+  for(const [slug,project] of Object.entries(site.projects)) {
+    if(!project.document) continue;
+    const doc=project.document;
+    const source=await readFile(path.join(root,'public',doc.src.slice(1)));
+    const deployed=await readFile(path.join(dist,doc.src.slice(1)));
+    assert.equal(deployed.subarray(0,5).toString(),'%PDF-');
+    assert.deepEqual(deployed,source,'published PDF must match the original asset');
+    const html=await readFile(path.join(dist,'work',slug,'index.html'),'utf8');
+    assert.ok(html.includes(`data-pdf-src="${doc.src}"`));
+    assert.ok(html.includes('src="/pdf-reader.js"'));
+    assert.ok((await stat(path.join(dist,'vendor/pdfjs/pdf.worker.mjs'))).size>0);
+    assert.ok(html.includes(`href="${doc.src}" target="_blank"`));
+    assert.ok(html.includes(`href="${doc.src}" download=`));
+    if(doc.author) assert.ok(html.includes(`原作者：${xmlEscape(doc.author)}`));
+    if(project.cover) assert.deepEqual(await readFile(path.join(dist,project.cover.slice(1))),await readFile(path.join(root,'public',project.cover.slice(1))));
   }
 });
 test('HTTP server handles deep routes, redirects, HEAD, 404, methods and traversal',async()=> {
@@ -103,6 +121,17 @@ test('HTTP server handles deep routes, redirects, HEAD, 404, methods and travers
   try {
     const base=await new Promise((resolve,reject)=> { let output=''; const timer=setTimeout(()=>reject(new Error('Server startup timed out')),5000); child.stdout.on('data',chunk=> { output+=chunk; const address=output.match(/Local: (http:\/\/127\.0\.0\.1:\d+)/); if(address) {clearTimeout(timer);resolve(address[1]);} }); child.once('error',error=>{clearTimeout(timer);reject(error);}); child.once('exit',code=> {clearTimeout(timer);reject(new Error('Server exited before ready: '+code));}); });
     for(const route of [...routes,...redirects.map(item=>item.from),'/feed.xml','/contact.vcf']) { const response=await fetch(base+route);assert.equal(response.status,200,route);assert.ok((await response.text()).length>20); }
+    for(const project of Object.values(site.projects)) {
+      if(!project.document) continue;
+      const url=base+project.document.src;
+      const response=await fetch(url);const bytes=Buffer.from(await response.arrayBuffer());
+      assert.equal(response.headers.get('content-type'),'application/pdf');
+      assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+      const partial=await fetch(url,{headers:{Range:'bytes=0-4'}});
+      assert.equal(partial.status,206);assert.equal(await partial.text(),'%PDF-');
+      assert.equal(partial.headers.get('content-range'),`bytes 0-4/${bytes.length}`);
+      const invalid=await fetch(url,{headers:{Range:`bytes=${bytes.length}-`}});assert.equal(invalid.status,416);
+    }
     const redirect=await fetch(base+'/journal',{redirect:'manual'});assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),'/journal/');
     const head=await fetch(base+(routes.find(route=>/^\/(work|journal)\/[^/]+\/$/.test(route)) || '/contact/'),{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
     const missing=await fetch(base+'/missing/');assert.equal(missing.status,404);assert.match(await missing.text(),/偶尔迷路/);
